@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keep Remixed with Notion</title>
+    <!-- Tailwind CSS CDN for modern styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Custom CSS to fine-tune Notion-like appearance and add responsive adjustments */
+        body {
+            font-family: 'Inter', sans-serif; /* Using Inter font as per guidelines */
+            background-color: #f7f6f3; /* Notion-like light background */
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden; /* Prevent main scrollbar */
+            color: #37352f; /* Notion-like dark text color */
+        }
+
+        /* Header Styling */
+        .header {
+            background-color: #ffffff;
+            padding: 0.75rem 1.25rem; /* Equivalent to py-3 px-5 */
+            display: flex;
+            align-items: center;
+            /* Changed justify-content to space-between to allow flex-grow for centering */
+            justify-content: space-between;
+            border-bottom: 1px solid #efefef; /* Light border */
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            height: 60px; /* Fixed height for header */
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04); /* Subtle shadow */
+        }
+        .header .search-bar-wrapper {
+            flex-grow: 1; /* Allows this wrapper to take available space */
+            display: flex;
+            justify-content: center; /* Centers the search bar within its allocated space */
+        }
+        .header .search-bar {
+            padding: 0.5rem 1rem; /* Equivalent to py-2 px-4 */
+            border: 1px solid #e0e0e0;
+            border-radius: 0.5rem; /* Equivalent to rounded-lg */
+            font-size: 0.9375rem; /* Custom font size */
+            background-color: #f9f9f9;
+            max-width: 500px; /* Limit search bar width */
+            width: 100%; /* Ensure it fills its wrapper up to max-width */
+        }
+        /* Gear icon (settings) remains on the right side of the search bar */
+        .header .settings-icon {
+            font-size: 1.25rem; /* text-xl */
+            color: #6a665b; /* Icon color */
+            cursor: pointer;
+            padding: 0.25rem;
+            border-radius: 0.25rem;
+            transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+        }
+        .header .settings-icon:hover {
+            background-color: #eee;
+            color: #37352f;
+        }
+        /* New Account button styling */
+        .account-button {
+            background-color: #e0e0e0;
+            color: #37352f;
+            border-radius: 50%;
+            width: 32px; /* Small circular button */
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            font-size: 0.875rem; /* text-sm */
+            cursor: pointer;
+            transition: background-color 0.15s ease-in-out;
+        }
+        .account-button:hover {
+            background-color: #d0d0d0;
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: 260px; /* Slightly wider sidebar for hierarchy */
+            background-color: #fefefe;
+            padding-top: 60px; /* To account for fixed header */
+            border-right: 1px solid #efefef;
+            overflow-y: auto;
+            flex-shrink: 0;
+            box-shadow: 1px 0 3px rgba(0,0,0,0.03);
+            display: flex; /* Use flex to push bottom items down */
+            flex-direction: column; /* Stack items vertically */
+        }
+        .sidebar-content {
+            flex-grow: 1; /* Allows content to push footer to bottom */
+        }
+        .sidebar-item, .sidebar-dropdown-parent {
+            padding: 0.5rem 1.25rem; /* py-2 px-5 */
+            display: flex;
+            align-items: center;
+            gap: 0.625rem; /* gap-2.5 */
+            font-size: 0.9375rem; /* Custom font size */
+            color: #5b5951; /* Default item color */
+            cursor: pointer;
+            border-radius: 0.375rem; /* rounded-md */
+            margin: 0.125rem 0.625rem; /* my-0.5 mx-2.5 */
+            transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+            user-select: none; /* Prevent text selection on click */
+        }
+        .sidebar-item:hover, .sidebar-dropdown-parent:hover, .sidebar-item.active {
+            background-color: #e0e0e0; /* Notion-like hover/active */
+            color: #222; /* Darker text on hover/active */
+        }
+        .sidebar-item.active {
+            font-weight: 500; /* Medium weight for active */
+        }
+        .sidebar-item .icon, .sidebar-dropdown-parent .icon, .bottom-sidebar-icon .icon {
+            font-size: 1.125rem; /* text-lg */
+            color: #6a665b; /* Icon color */
+        }
+        .sidebar-item.active .icon {
+            color: #37352f; /* Darker icon color when active */
+        }
+        .sidebar-section-title {
+            font-size: 0.75rem; /* text-xs */
+            color: #9b9a97; /* Light gray text */
+            text-transform: uppercase;
+            padding: 1rem 1.25rem 0.25rem; /* pt-4 px-5 pb-1 */
+            font-weight: 500;
+            letter-spacing: 0.025em; /* tracking-wider */
+        }
+
+        /* Dropdown specific styles */
+        .sidebar-dropdown-parent {
+            justify-content: space-between;
+        }
+        .sidebar-dropdown-parent .dropdown-arrow {
+            font-size: 0.75rem; /* text-xs */
+            transition: transform 0.2s ease-in-out;
+        }
+        .sidebar-dropdown-parent.collapsed .dropdown-arrow {
+            transform: rotate(-90deg); /* Rotate for collapsed state */
+        }
+        .sidebar-dropdown-content {
+            display: none; /* Hidden by default */
+            padding-left: 1.5rem; /* Indent sub-items */
+            overflow: hidden;
+            max-height: 0;
+            transition: max-height 0.3s ease-out;
+        }
+        .sidebar-dropdown-content.expanded {
+            display: block; /* Show when expanded */
+            max-height: 500px; /* Arbitrary large value to allow content to show */
+            transition: max-height 0.3s ease-in;
+        }
+        .sidebar-dropdown-content .sidebar-item {
+            padding-left: 0.75rem; /* Further indent for nested items */
+            font-size: 0.875rem; /* Slightly smaller for sub-items */
+        }
+
+        /* Bottom Sidebar Icons (9 dots button) */
+        .bottom-sidebar-icons {
+            margin-top: auto; /* Pushes content to the top */
+            padding: 1rem;
+            border-top: 1px solid #efefef;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start; /* Align to the left */
+        }
+        .bottom-sidebar-icons .icon-wrapper {
+            padding: 0.25rem; /* Smaller padding */
+            cursor: pointer;
+            border-radius: 0.375rem;
+            transition: background-color 0.15s ease-in-out;
+            width: 1.5rem; /* 24px */
+            height: 1.5rem; /* 24px */
+            display: flex; /* For centering the dots */
+            align-items: center;
+            justify-content: center;
+        }
+        .bottom-sidebar-icons .icon-wrapper:hover {
+            background-color: #e0e0e0;
+        }
+        .bottom-sidebar-icons .icon-wrapper .icon {
+             font-size: 0.75rem; /* Smaller icon size for dots */
+             color: #6a665b;
+             line-height: 0.7; /* Adjust line height for better alignment of dots */
+             text-align: center;
+             display: block;
+        }
+
+        /* Main Content Styling */
+        .main-content {
+            flex-grow: 1;
+            padding: 1.5rem 2rem; /* p-6 px-8 */
+            padding-top: 70px; /* To account for fixed header */
+            overflow-y: auto;
+        }
+
+        /* "Take a Note" Input Styling */
+        .take-note-container {
+            max-width: 600px; /* Constrain width similar to Google Keep */
+            margin: 0 auto 2rem; /* Center the container and add margin below */
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 0.5rem; /* rounded-lg */
+            padding: 0.75rem 1.25rem; /* py-3 px-5 */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            cursor: text;
+            transition: box-shadow 0.2s ease-in-out;
+        }
+        .take-note-container:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .take-note-placeholder {
+            font-size: 0.9375rem;
+            color: #6a665b;
+            user-select: none; /* Prevent text selection */
+        }
+        .take-note-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem; /* gap-4 */
+        }
+        .take-note-actions .icon {
+            font-size: 1.25rem; /* text-xl */
+            color: #6a665b;
+            cursor: pointer;
+            transition: color 0.15s ease-in-out;
+        }
+        .take-note-actions .icon:hover {
+            color: #37352f;
+        }
+        
+        /* Notes Section Styling */
+        .notes-section {
+            margin-bottom: 2rem; /* mb-8 */
+        }
+        .section-heading {
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 600;
+            margin-bottom: 1rem; /* mb-4 */
+            color: #37352f;
+        }
+        .note-block {
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 0.75rem; /* rounded-xl */
+            padding: 1rem 1.5rem; /* p-4 px-6 */
+            margin-bottom: 0.625rem; /* mb-2.5 */
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04); /* Subtle shadow */
+            cursor: pointer;
+            transition: box-shadow 0.2s ease-in-out;
+        }
+        .note-block:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08); /* Stronger shadow on hover */
+        }
+        .note-block-title {
+            font-size: 1.125rem; /* text-lg */
+            font-weight: 500;
+            margin-bottom: 0.25rem; /* mb-1 */
+            color: #37352f;
+        }
+        .note-block-content {
+            font-size: 0.9375rem; /* Custom font size */
+            color: #6a665b;
+            line-height: 1.5;
+        }
+        .note-block-checklist-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem; /* gap-2 */
+            margin-top: 0.375rem; /* mt-1.5 */
+            font-size: 0.9375rem; /* Custom font size */
+            color: #6a665b;
+        }
+        .note-block-checklist-item input[type="checkbox"] {
+            margin-right: 0.25rem; /* mr-1 */
+            accent-color: #6a665b; /* Checkbox color */
+        }
+
+        /* Gemini AI Floating Icon */
+        .gemini-ai-icon {
+            position: fixed;
+            bottom: 1.5rem; /* 6 units */
+            right: 1.5rem; /* 6 units */
+            background-color: #37352f; /* Dark background */
+            color: #ffffff; /* White text */
+            border-radius: 50%;
+            width: 48px; /* Larger icon */
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem; /* text-xl */
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            cursor: pointer;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            z-index: 1000;
+        }
+        .gemini-ai-icon:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+        }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.4); /* Semi-transparent black backdrop */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000; /* Higher than other elements */
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background-color: #ffffff;
+            border-radius: 0.75rem; /* rounded-xl */
+            /* Increased width and height by 20% */
+            width: 72%; /* 60% * 1.2 = 72% (from original max-width: 600px, roughly 60%) */
+            max-width: 720px; /* 600px * 1.2 = 720px */
+            height: 96vh; /* 80vh * 1.2 = 96vh */
+            max-height: 96vh; /* 80vh * 1.2 = 96vh */
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+            padding: 1.5rem; /* p-6 */
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto; /* Enable scrolling for long content */
+            position: relative;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem; /* mb-4 */
+        }
+        .modal-title {
+            flex-grow: 1; /* Allow title to take space */
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 600;
+            color: #37352f;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 1rem; /* Space between icons */
+        }
+        .modal-action-icon {
+            background: none;
+            border: none;
+            font-size: 1.25rem; /* text-xl */
+            color: #6a665b; /* Icon color */
+            cursor: pointer;
+            padding: 0.25rem;
+            border-radius: 0.25rem;
+            transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+        }
+        .modal-action-icon:hover {
+            background-color: #eee;
+            color: #37352f;
+        }
+        /* Specific styling for the new share icon and Gemini icon */
+        .modal-action-icon.share-icon, .modal-action-icon.gemini-ai-note-icon {
+            font-size: 1.4rem; /* Slightly larger for distinct icons */
+        }
+
+        .modal-body {
+            font-size: 1rem; /* text-base */
+            color: #6a665b;
+            line-height: 1.6;
+        }
+        /* Specific styling for checklist items within modal if needed */
+        .modal-body .note-block-checklist-item {
+            margin-top: 0.5rem;
+            font-size: 1rem;
+        }
+        .modal-body .note-block-checklist-item input[type="checkbox"] {
+            transform: scale(1.1); /* Slightly larger checkboxes in modal */
+        }
+
+        /* More Options Dropdown within Modal */
+        .more-options-dropdown-content {
+            position: absolute;
+            top: 40px; /* Position below the '...' button */
+            right: 1.5rem; /* Align to the right of the modal */
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 0.375rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            z-index: 2001; /* Higher than modal overlay */
+            min-width: 180px;
+            display: none;
+            flex-direction: column;
+            padding: 0.25rem;
+        }
+        .more-options-dropdown-content.active {
+            display: flex;
+        }
+        .more-options-dropdown-content .dropdown-option {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9375rem;
+            color: #5b5951;
+            cursor: pointer;
+            border-radius: 0.25rem;
+            transition: background-color 0.15s ease-in-out;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .more-options-dropdown-content .dropdown-option:hover {
+            background-color: #e0e0e0;
+            color: #222;
+        }
+
+        /* New Note Type Dropdown specific styles (sidebar) */
+        .new-note-type-dropdown-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem; /* Space between dropdown and New Note button */
+            margin: 0.125rem 0.625rem; /* Matches sidebar-item margin */
+        }
+        .new-note-type-dropdown-button {
+            padding: 0.5rem 0.75rem; /* Smaller padding */
+            display: flex;
+            align-items: center;
+            gap: 0.25rem; /* Tighten icon/text */
+            font-size: 0.9375rem;
+            color: #5b5951;
+            cursor: pointer;
+            border-radius: 0.375rem;
+            transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+            background-color: transparent;
+            border: 1px solid #e0e0e0; /* Subtle border for button */
+        }
+        .new-note-type-dropdown-button:hover {
+            background-color: #e0e0e0;
+            color: #222;
+        }
+        .new-note-type-dropdown-button .icon {
+            font-size: 1.125rem;
+            color: #6a665b;
+        }
+        .new-note-type-dropdown-button .dropdown-arrow {
+            font-size: 0.6rem;
+            transition: transform 0.2s ease-in-out;
+        }
+        .new-note-type-dropdown-button.expanded .dropdown-arrow {
+            transform: rotate(180deg);
+        }
+        .new-note-type-dropdown-content {
+            position: absolute;
+            top: calc(100% + 5px); /* Position below the button */
+            left: 0;
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 0.375rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            z-index: 1001;
+            min-width: 180px; /* Adjust width as needed */
+            display: none;
+            flex-direction: column;
+            padding: 0.25rem;
+        }
+        .new-note-type-dropdown-content.active {
+            display: flex;
+        }
+        .new-note-type-dropdown-content .dropdown-option {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.9375rem;
+            color: #5b5951;
+            cursor: pointer;
+            border-radius: 0.25rem;
+            transition: background-color 0.15s ease-in-out;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .new-note-type-dropdown-content .dropdown-option:hover {
+            background-color: #e0e0e0;
+            color: #222;
+        }
+        /* Basic responsive adjustments for smaller screens */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 200px; /* Slightly smaller sidebar on mobile */
+            }
+            .header .search-bar {
+                max-width: 200px; /* Limit search bar on mobile */
+            }
+            .main-content {
+                padding: 1rem 1.25rem; /* Smaller padding on mobile */
+                padding-top: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <!-- Left-aligned placeholder (if needed) -->
+        <div class="flex-shrink-0" style="width: 32px;"></div> <!-- Approx width of account button for balance -->
+
+        <!-- Search Bar (centered) -->
+        <div class="search-bar-wrapper">
+            <input type="text" class="search-bar" placeholder="Search notes and pages...">
+        </div>
+
+        <!-- Right Group (Account and Settings) -->
+        <div class="flex items-center gap-4 ml-auto">
+            <div class="account-button" title="Account Selection">I</div>
+            <span class="settings-icon cursor-pointer" title="Settings">⚙️</span>
+        </div>
+    </header>
+
+    <nav class="sidebar">
+        <div class="sidebar-content">
+            <!-- New Note Creation Area -->
+            <div class="new-note-type-dropdown-wrapper">
+                <button class="new-note-type-dropdown-button" onclick="toggleNewNoteTypeDropdown(this)">
+                    <span class="dropdown-arrow transform rotate-0 transition-transform duration-200">▼</span>
+                    <span class="icon">➕</span>
+                </button>
+                <div class="new-note-type-dropdown-content">
+                    <div class="dropdown-option" onclick="createNewNote('Tasklist')">
+                        <span class="icon">✅</span>
+                        <span>Tasklist</span>
+                    </div>
+                    <div class="dropdown-option" onclick="createNewNote('Drawing')">
+                        <span class="icon">🖌️</span>
+                        <span>Note with Drawing</span>
+                    </div>
+                    <div class="dropdown-option" onclick="createNewNote('Code')">
+                        <span class="icon">💻</span>
+                        <span>Note with Code</span>
+                    </div>
+                    <div class="dropdown-option" onclick="createNewNote('Image')">
+                        <span class="icon">🖼️</span>
+                        <span>Note with Image</span>
+                    </div>
+                </div>
+                <div class="sidebar-item new-note-button hover:bg-gray-200 active-sidebar-item" onclick="createNewNote('Generic')">
+                    <span class="icon">✨</span>
+                    <span>New Note</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section-title">Views</div>
+            <div class="sidebar-item active">
+                <span class="icon">📝</span>
+                <span>All Notes</span>
+            </div>
+            <div class="sidebar-item">
+                <span class="icon">⏰</span>
+                <span>Reminders</span>
+            </div>
+
+            <!-- Important as a dropdown below Reminders, above Labels -->
+            <div class="sidebar-dropdown-parent" onclick="toggleDropdown(this)">
+                <div class="flex items-center gap-2.5">
+                    <span class="dropdown-arrow transform rotate-0 transition-transform duration-200">▶</span>
+                    <span class="icon" style="color: #FFD700;">⭐</span> <!-- Golden Star icon -->
+                    <span>Important</span>
+                </div>
+            </div>
+            <div class="sidebar-dropdown-content">
+                <div class="sidebar-item">
+                    <span class="icon"></span> <!-- Placeholder for sub-label icon -->
+                    <span>Highly Important</span>
+                </div>
+                <div class="sidebar-item">
+                    <span class="icon"></span>
+                    <span>Review Soon</span>
+                </div>
+                <div class="sidebar-item">
+                    <span class="icon"></span>
+                    <span>Key Info</span>
+                </div>
+            </div>
+
+            <div class="sidebar-section-title">Labels</div>
+
+            <!-- Example of a dropdown label -->
+            <div class="sidebar-dropdown-parent" onclick="toggleDropdown(this)">
+                <div class="flex items-center gap-2.5">
+                    <span class="dropdown-arrow transform rotate-0 transition-transform duration-200">▶</span>
+                    <span class="icon">🏷️</span>
+                    <span>Work Projects</span>
+                </div>
+            </div>
+            <div class="sidebar-dropdown-content">
+                <div class="sidebar-item">
+                    <span class="icon"></span> <!-- Placeholder for sub-label icon -->
+                    <span>Project Alpha</span>
+                </div>
+                <div class="sidebar-item">
+                    <span class="icon"></span>
+                    <span>Team Meetings</span>
+                </div>
+                <div class="sidebar-item">
+                    <span class="icon"></span>
+                    <span>Client Feedback</span>
+                </div>
+            </div>
+
+            <!-- Another dropdown label -->
+            <div class="sidebar-dropdown-parent" onclick="toggleDropdown(this)">
+                <div class="flex items-center gap-2.5">
+                    <span class="dropdown-arrow transform rotate-0 transition-transform duration-200">▶</span>
+                    <span class="icon">📚</span>
+                    <span>Academics</span>
+                </div>
+            </div>
+            <div class="sidebar-dropdown-content">
+                <div class="sidebar-item">
+                    <span class="icon"></span>
+                    <span>DSP Course</span>
+                </div>
+                <div class="sidebar-item">
+                    <span class="icon"></span>
+                    <span>Quantum Computing</span>
+                </div>
+                <div class="sidebar-item">
+                    <span class="icon"></span>
+                    <span>Thesis Research</span>
+                </div>
+            </div>
+
+            <div class="sidebar-item">
+                <span class="icon">🗄️</span>
+                <span>Archive</span>
+            </div>
+            <div class="sidebar-item">
+                <span class="icon">🗑️</span>
+                <span>Trash</span>
+            </div>
+        </div>
+
+        <!-- 9 dots button with updated title -->
+        <div class="bottom-sidebar-icons">
+            <div class="icon-wrapper" title="Google services">
+                <span class="icon">&#9679;&#9679;&#9679;<br>&#9679;&#9679;&#9679;<br>&#9679;&#9679;&#9679;</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <!-- "Take a note" input section -->
+        <div class="take-note-container" onclick="alert('Open note editor!')">
+            <span class="take-note-placeholder">Take a note...</span>
+            <div class="take-note-actions">
+                <span class="icon" title="New checklist" onclick="event.stopPropagation(); createNewNote('Tasklist');">✅</span>
+                <span class="icon" title="New note with drawing" onclick="event.stopPropagation(); createNewNote('Drawing');">🖌️</span>
+                <span class="icon" title="New note with image" onclick="event.stopPropagation(); createNewNote('Image');">🖼️</span>
+            </div>
+        </div>
+
+        <!-- General "Recent Notes" section -->
+        <section class="notes-section">
+            <h2 class="section-heading">Recent Notes</h2>
+            <div class="note-block" data-title="Follow up with DSP TA" data-content="Check on the status of slide uploads for the DSP course. Also confirm meeting time." data-checklist="Confirm slide upload,Verify meeting slot">
+                <h3 class="note-block-title">Follow up with DSP TA</h3>
+                <p class="note-block-content">Check on the status of slide uploads for the DSP course. Also confirm meeting time.</p>
+                <div class="note-block-checklist-item">
+                    <input type="checkbox" checked> <label>Confirm slide upload</label>
+                </div>
+                <div class="note-block-checklist-item">
+                    <input type="checkbox"> <label>Verify meeting slot</label>
+                </div>
+            </div>
+            <div class="note-block" data-title="Research: Home Automation" data-content="Explore options for smart home integration, focusing on open-source solutions and local control...">
+                <h3 class="note-block-title">Research: Home Automation</h3>
+                <p class="note-block-content">Explore options for smart home integration, focusing on open-source solutions and local control...</p>
+            </div>
+            <div class="note-block" data-title="Complete Report on Quantum Computing" data-content="Finish introduction and abstract. Add references for section 2. Review conclusions.">
+                <h3 class="note-block-title">Complete Report on Quantum Computing</h3>
+                <p class="note-block-content">Finish introduction and abstract. Add references for section 2. Review conclusions.</p>
+            </div>
+            <div class="note-block" data-title="Read 'The Martian' (Book Club)" data-content="Chapters 1-5 due this Friday. Make notes on character development and scientific accuracy.">
+                <h3 class="note-block-title">Read &quot;The Martian&quot; (Book Club)</h3>
+                <p class="note-block-content">Chapters 1-5 due this Friday. Make notes on character development and scientific accuracy.</p>
+            </div>
+            <div class="note-block" data-title="DSP TA Meeting Agenda" data-content="" data-checklist="Discuss recent lab errors,Plan next tutorial session">
+                <h3 class="note-block-title">DSP TA Meeting Agenda</h3>
+                <div class="note-block-checklist-item">
+                    <input type="checkbox"> <label>Discuss recent lab errors</label>
+                </div>
+                <div class="note-block-checklist-item">
+                    <input type="checkbox"> <label>Plan next tutorial session</label>
+                </div>
+            </div>
+            <div class="note-block" data-title="Grocery List" data-content="Milk, Eggs, Bread, Spinach, Chicken, Avocados">
+                <h3 class="note-block-title">Grocery List</h3>
+                <p class="note-block-content">Milk, Eggs, Bread, Spinach, Chicken, Avocados</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Gemini AI Floating Icon at bottom right -->
+    <div class="gemini-ai-icon" title="Ask Gemini AI">AI</div>
+
+    <!-- Note Pop-up Modal -->
+    <div id="noteModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalNoteTitle" class="modal-title"></h2>
+                <div class="modal-actions">
+                    <!-- Gemini AI icon added next to the share button -->
+                    <button class="modal-action-icon gemini-ai-note-icon" onclick="generateNoteContentWithAI('Generic', true)" title="AI Generate Content">✨</button>
+                    <button class="modal-action-icon share-icon" onclick="alert('Share Note!')" title="Share">🔗</button> <!-- Share Icon -->
+                    <button class="modal-action-icon" onclick="alert('Comment on Note!')" title="Comment">💬</button> <!-- Comment Icon -->
+                    <button class="modal-action-icon" onclick="alert('Star Note!')" title="Star">⭐</button> <!-- Star Icon -->
+                    <button class="modal-action-icon" onclick="toggleMoreOptionsDropdown(this)" title="More options">...</button> <!-- More Options Icon -->
+                </div>
+            </div>
+            <div id="modalNoteContent" class="modal-body">
+                <!-- Note content will be loaded here -->
+            </div>
+            <div class="modal-footer flex justify-end mt-4">
+                <button class="px-4 py-2 rounded-md bg-gray-200 text-gray-700 hover:bg-gray-300 transition-colors" onclick="closeNoteModal()">Close</button>
+            </div>
+            <!-- More Options Dropdown (hidden by default) -->
+            <div id="moreOptionsDropdown" class="more-options-dropdown-content">
+                <div class="dropdown-option" onclick="alert('Font Color')">Font Color</div>
+                <div class="dropdown-option" onclick="alert('Font Size')">Font Size</div>
+                <div class="dropdown-option" onclick="alert('Font Type')">Font Type</div>
+                <div class="dropdown-option" onclick="alert('Insert Table')">Insert Table</div>
+                <div class="dropdown-option" onclick="alert('Export')">Export</div>
+                <div class="dropdown-option" onclick="alert('Version History')">Version History</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript for handling sidebar dropdowns
+        function toggleDropdown(element) {
+            const content = element.nextElementSibling;
+            if (content && content.classList.contains('sidebar-dropdown-content')) {
+                content.classList.toggle('expanded');
+                element.classList.toggle('collapsed');
+            } else {
+                console.error("Dropdown content not found or incorrect structure.", content);
+            }
+        }
+
+        // JavaScript for handling the new note type dropdown
+        function toggleNewNoteTypeDropdown(button) {
+            const dropdownContent = button.nextElementSibling;
+            if (dropdownContent && dropdownContent.classList.contains('new-note-type-dropdown-content')) {
+                dropdownContent.classList.toggle('active');
+                button.classList.toggle('expanded');
+            } else {
+                console.error("New note type dropdown content not found or incorrect structure.", dropdownContent);
+            }
+            // Close other dropdowns if open
+            document.querySelectorAll('.more-options-dropdown-content.active').forEach(dd => dd.classList.remove('active'));
+        }
+
+        // Function to create a new note based on type
+        function createNewNote(type) {
+            alert(`Creating a new ${type} note! (This would typically open an editor for the specific note type)`);
+            // Close the new note type dropdown
+            const dropdownButton = document.querySelector('.new-note-type-dropdown-button');
+            const dropdownContent = document.querySelector('.new-note-type-dropdown-content');
+            if (dropdownContent.classList.contains('active')) {
+                dropdownContent.classList.remove('active');
+                dropdownButton.classList.remove('expanded');
+            }
+            console.log(`New note type selected: ${type}`);
+            // In a real app, this would redirect to a specific note creation page or
+            // dynamically render a special editor for the selected type.
+            // For LLM generated content, you would call generateNoteContentWithAI here.
+            if (type !== 'Generic') { // Only call AI for specific types
+                generateNoteContentWithAI(type);
+            }
+        }
+
+        // --- Note Pop-up Modal Logic ---
+        const noteModal = document.getElementById('noteModal');
+        const modalNoteTitle = document.getElementById('modalNoteTitle');
+        const modalNoteContent = document.getElementById('modalNoteContent');
+        const moreOptionsDropdown = document.getElementById('moreOptionsDropdown');
+
+        function showNoteModal(title, content, checklistItems) {
+            modalNoteTitle.textContent = title;
+            modalNoteContent.innerHTML = ''; // Clear previous content
+
+            // Add main content (only if content is not empty for pure checklist notes)
+            if (content.trim() !== '') {
+                const p = document.createElement('p');
+                p.textContent = content;
+                modalNoteContent.appendChild(p);
+            }
+
+            // Add checklist items if they exist
+            if (checklistItems && checklistItems.length > 0 && checklistItems[0].trim() !== '') {
+                const checklistContainer = document.createElement('div');
+                checklistContainer.className = 'mt-4';
+                checklistItems.forEach(itemText => {
+                    const itemDiv = document.createElement('div');
+                    itemDiv.className = 'note-block-checklist-item';
+                    itemDiv.innerHTML = `<input type="checkbox"> <label>${itemText}</label>`;
+                    checklistContainer.appendChild(itemDiv);
+                });
+                modalNoteContent.appendChild(checklistContainer);
+            }
+
+            noteModal.classList.add('active');
+        }
+
+        function closeNoteModal() {
+            noteModal.classList.remove('active');
+            // Ensure any open dropdowns within the modal are closed
+            moreOptionsDropdown.classList.remove('active');
+        }
+
+        // Toggle More Options Dropdown within Modal
+        function toggleMoreOptionsDropdown(button) {
+            moreOptionsDropdown.classList.toggle('active');
+            // Position the dropdown relative to the clicked button
+            const rect = button.getBoundingClientRect();
+            // Adjust position for `position: absolute` within `modal-content`
+            // Need to calculate relative to the modal's top-left corner
+            const modalRect = moreOptionsDropdown.closest('.modal-content').getBoundingClientRect();
+
+            moreOptionsDropdown.style.top = `${rect.bottom - modalRect.top + 5}px`; // 5px below button
+            moreOptionsDropdown.style.right = '1.5rem'; // Align with modal right padding
+            moreOptionsDropdown.style.left = 'auto'; // Reset left
+        }
+
+
+        // Add event listeners to all note blocks
+        document.addEventListener('DOMContentLoaded', () => {
+            const noteBlocks = document.querySelectorAll('.note-block');
+            noteBlocks.forEach(block => {
+                block.addEventListener('click', () => {
+                    const title = block.dataset.title || '';
+                    const content = block.dataset.content || '';
+                    const checklistData = block.dataset.checklist;
+                    let checklistItems = [];
+                    if (checklistData) {
+                        checklistItems = checklistData.split(',');
+                    }
+                    showNoteModal(title, content, checklistItems);
+                });
+            });
+
+            // Close modal when clicking outside content or if dropdown is open
+            noteModal.addEventListener('click', (event) => {
+                if (event.target === noteModal) {
+                    closeNoteModal();
+                }
+            });
+            // Close more options dropdown if clicked outside
+            document.addEventListener('click', (event) => {
+                const moreOptionsButton = document.querySelector('.modal-action-icon[title="More options"]');
+                if (moreOptionsDropdown.classList.contains('active') &&
+                    !moreOptionsDropdown.contains(event.target) &&
+                    !moreOptionsButton.contains(event.target)) {
+                    moreOptionsDropdown.classList.remove('active');
+                }
+            });
+        });
+
+        // --- Gemini API Integration ---
+        document.querySelector('.gemini-ai-icon').addEventListener('click', async () => {
+            // Placeholder for triggering AI features in the main interface
+            alert('Gemini AI feature triggered! (This would typically open an AI chat or prompt interface)');
+            const prompt = prompt('What would you like to ask Gemini?');
+            if (prompt) {
+                try {
+                    const apiKey = ""; // Canvas will provide this in runtime
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+                    const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        const aiResponse = result.candidates[0].content.parts[0].text;
+                        alert('Gemini says: ' + aiResponse);
+                    } else {
+                        alert('Gemini did not return a valid response.');
+                    }
+                } catch (error) {
+                    console.error('Error calling Gemini API:', error);
+                    alert('Failed to get response from Gemini AI.');
+                }
+            }
+        });
+
+        // Placeholder for Gemini API calls for note content generation (e.g., "Note with Code")
+        async function generateNoteContentWithAI(noteType, inModal = false) {
+            let prompt = "";
+            let generatedContent = "";
+            let generatedTitle = `AI Generated ${noteType} Note`;
+
+            // Adjust prompt based on context (modal or new note creation)
+            if (inModal) {
+                const currentNoteTitle = modalNoteTitle.textContent;
+                const currentNoteContent = modalNoteContent.textContent;
+                prompt = `Given the note titled "${currentNoteTitle}" with content "${currentNoteContent}", suggest a relevant extension or next steps.`;
+                generatedTitle = `AI Suggested for: ${currentNoteTitle}`;
+            } else {
+                switch (noteType) {
+                    case 'Tasklist':
+                        prompt = "Generate a simple daily to-do list with 5 items.";
+                        break;
+                    case 'Drawing':
+                        prompt = "Suggest a simple drawing idea for a digital note.";
+                        generatedTitle = "Drawing Idea";
+                        break;
+                    case 'Code':
+                        prompt = "Generate a simple HTML 'Hello World' code snippet.";
+                        generatedTitle = "Hello World HTML";
+                        break;
+                    case 'Image':
+                        prompt = "Suggest a topic for a placeholder image for a note.";
+                        generatedTitle = "Image Idea";
+                        break;
+                    default:
+                        prompt = "Write a short, general note about daily reflections.";
+                        generatedTitle = "Daily Reflection";
+                }
+            }
+
+            console.log(`Calling Gemini API for: ${noteType} with prompt: "${prompt}"`);
+            try {
+                const apiKey = ""; // Canvas will provide this in runtime
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    generatedContent = result.candidates[0].content.parts[0].text;
+
+                    // If in modal, append or update content, otherwise show alert for new note
+                    if (inModal) {
+                        const hr = document.createElement('hr');
+                        hr.className = 'my-4 border-t border-gray-200';
+                        modalNoteContent.appendChild(hr);
+                        const aiSectionTitle = document.createElement('h4');
+                        aiSectionTitle.className = 'font-semibold text-gray-700 mt-2 mb-1';
+                        aiSectionTitle.textContent = generatedTitle;
+                        modalNoteContent.appendChild(aiSectionTitle);
+                        const aiContentP = document.createElement('p');
+                        aiContentP.className = 'text-sm text-gray-600';
+                        aiContentP.textContent = generatedContent;
+                        modalNoteContent.appendChild(aiContentP);
+                    } else {
+                        alert(`AI Generated Note for ${noteType}:\n\nTitle: ${generatedTitle}\nContent:\n\n${generatedContent}`);
+                    }
+
+                } else {
+                    alert('Gemini AI feature triggered! (This would typically open an AI chat or prompt interface)');
+                }
+            } catch (error) {
+                console.error('Error calling Gemini API for note generation:', error);
+                alert('Failed to generate note content with AI.');
+            }
+        }
+    </script>
+</body>
+</html>
